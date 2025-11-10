@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CalCute — 귀여운 칼로리 계산기</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@300;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f3fff9; --card:#ffffff; --mint:#9ee6cf; --mint-2:#7fdac1; --accent:#2f675e; --muted:#6b8b7a; --shadow:rgba(43,74,63,0.08);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Nunito',system-ui,-apple-system; background:var(--bg); color:var(--accent); display:flex;justify-content:center;padding:24px}
+    .wrap{width:100%;max-width:1000px;background:linear-gradient(180deg,#ffffff,#f7fffb);border-radius:18px;padding:18px;box-shadow:0 12px 30px var(--shadow);position:relative}
+    header{display:flex;align-items:center;gap:14px}
+    .logo{background:linear-gradient(135deg,var(--mint),var(--mint-2));padding:12px 18px;border-radius:14px;color:#053827;font-weight:800;font-family:'Jua';font-size:20px;box-shadow:0 6px 18px rgba(47,103,94,0.12)}
+    h1{margin:0;font-family:'Jua';color:var(--accent);font-size:20px}
+    p.lead{margin:2px 0 0;color:var(--muted)}
+
+    main{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:14px}
+    .panel{background:#fff;border-radius:12px;padding:14px;box-shadow:0 8px 20px rgba(15,30,25,0.04)}
+
+    /* left */
+    .search-row{display:flex;gap:8px}
+    input[type=text]{flex:1;padding:10px;border-radius:10px;border:1px solid #e6f6ef}
+    button.primary{background:var(--mint);border:0;padding:10px 14px;border-radius:10px;color:#053827;font-weight:700;cursor:pointer}
+
+    .foods-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+    .food-item{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;border:1px dashed #e6f6ef}
+    .food-item .name{flex:1;font-weight:700}
+    .food-item small{color:var(--muted)}
+    .qty{width:80px}
+
+    .summary{margin-top:12px;display:flex;gap:12px}
+    .card{flex:1;padding:12px;border-radius:10px;background:linear-gradient(180deg,#f6fffb,#ffffff);text-align:center}
+    .big{font-size:20px;font-weight:800;color:var(--accent)}
+
+    /* right */
+    aside h3{margin:0}
+    label{display:block;margin-top:10px;font-weight:700;color:var(--accent)}
+    select,input[type=number]{width:100%;padding:8px;border-radius:8px;border:1px solid #e6f6ef;margin-top:6px}
+    .calc-row{display:flex;gap:8px;margin-top:10px}
+    .cat{position:absolute;right:18px;bottom:18px;width:110px;height:110px;background:url('https://cdn-icons-png.flaticon.com/512/616/616408.png') no-repeat center/contain;opacity:0.95}
+
+    .chart{margin-top:12px}
+    canvas{width:100%;height:180px}
+
+    .controls{display:flex;gap:8px;margin-top:12px}
+    button.ghost{background:transparent;border:1px solid #d7f0e8;padding:8px 10px;border-radius:8px;color:var(--accent);cursor:pointer}
+
+    footer{text-align:center;color:var(--muted);margin-top:12px;font-size:13px}
+
+    @media(max-width:980px){main{grid-template-columns:1fr} .cat{display:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">CalCute</div>
+      <div>
+        <h1>모든 음식 칼로리 계산기</h1>
+        <p class="lead">민트 테마 + 귀여운 고양이와 함께하는 쉬운 칼로리 계산기 🐱💚</p>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="search-row">
+          <input id="search" type="text" placeholder="음식명 입력 (예: 바나나, 김밥) 또는 새 항목 추가 후 Enter">
+          <button class="primary" id="addCustom">+ 추가</button>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h3 style="margin:0">내 식단</h3>
+          <div class="foods-list" id="mealList">
+            <!-- dynamic -->
+          </div>
+
+          <div class="summary">
+            <div class="card"><div>총 칼로리</div><div class="big" id="totalCal">0 kcal</div></div>
+            <div class="card"><div>탄단지 비율</div><canvas id="macroChart" width="160" height="160"></canvas></div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button class="primary" id="saveMeal">저장하기</button>
+            <button class="ghost" id="exportCSV">CSV 내보내기</button>
+            <button class="ghost" id="clear">초기화</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="panel">
+          <h4 style="margin:0">데이터베이스 예시</h4>
+          <p class="small" style="margin-top:8px;color:var(--muted)">(샘플)은 100g 기준 kcal 값입니다. 원하시면 공공DB로 확장해 드릴게요.</p>
+          <div style="margin-top:8px" id="dbSample"></div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <h3>개인 정보</h3>
+        <label>성별</label>
+        <select id="sex"><option value="female">여성</option><option value="male">남성</option></select>
+        <label>나이</label>
+        <input id="age" type="number" min="5" value="18">
+        <label>키(cm)</label>
+        <input id="height" type="number" min="50" value="165">
+        <label>몸무게(kg)</label>
+        <input id="weight" type="number" min="20" value="60">
+        <label>활동량</label>
+        <select id="activity">
+          <option value="1.2">낮음 (주로 앉아있음)</option>
+          <option value="1.375">가벼움 (주 1-3회 활동)</option>
+          <option value="1.55">보통 (주 3-5회 활동)</option>
+          <option value="1.725">높음 (매일 활동)</option>
+        </select>
+
+        <div class="calc-row">
+          <button class="primary" id="calcReq">권장 칼로리 계산</button>
+          <button class="ghost" id="suggestFood">추천 식사</button>
+        </div>
+
+        <div style="margin-top:10px" class="panel">
+          <h4 style="margin:0">권장 섭취량</h4>
+          <div style="margin-top:8px" id="recommend">-</div>
+        </div>
+
+        <div style="margin-top:12px" class="panel">
+          <h4 style="margin:0">저장된 식단</h4>
+          <div id="savedMeals" style="margin-top:8px;color:var(--muted)">없음</div>
+        </div>
+
+      </aside>
+
+      <div class="cat" title="귀여운 고양이"></div>
+    </main>
+
+    <footer>Tip: 음식명을 입력하면 예시 DB에서 자동완성됩니다. 데이터는 100g 기준으로 저장되어 있으며, 수량(g)로 섭취량을 입력하세요.</footer>
+  </div>
+
+  <script>
+    // Sample food DB (100g 기준 kcal, carbs(g), protein(g), fat(g))
+    const FOOD_DB = [
+      {name:'바나나', kcal:89, carb:22.8, protein:1.1, fat:0.3},
+      {name:'사과', kcal:52, carb:14, protein:0.3, fat:0.2},
+      {name:'닭가슴살(구운)', kcal:165, carb:0, protein:31, fat:3.6},
+      {name:'밥(흰밥)', kcal:130, carb:28, protein:2.7, fat:0.3},
+      {name:'김밥(1줄)', kcal:300, carb:45, protein:7, fat:7},
+      {name:'라면(1봉)', kcal:500, carb:65, protein:10, fat:20},
+      {name:'우유(200ml)', kcal:130, carb:10, protein:6.8, fat:7},
+      {name:'계란(1개, 50g)', kcal:78, carb:0.6, protein:6.3, fat:5.3}
+    ];
+
+    // state
+    let MEALS = []; // {id,name,kcal,carb,protein,fat,qty}
+    let SAVED = [];
+
+    // init
+    const dbSample = document.getElementById('dbSample');
+    dbSample.innerHTML = FOOD_DB.map(f => `<div style="padding:6px 0;border-bottom:1px dashed #e6f6ef"><b>${f.name}</b> — ${f.kcal} kcal (100g)</div>`).join('');
+
+    const mealList = document.getElementById('mealList');
+    const totalCalEl = document.getElementById('totalCal');
+
+    function renderMeals(){
+      mealList.innerHTML = '';
+      MEALS.forEach((m,idx)=>{
+        const div = document.createElement('div'); div.className='food-item';
+        div.innerHTML = `<div class="name">${m.name}</div>
+          <div style="width:90px;text-align:right"><small>${(m.kcal*m.qty/100).toFixed(0)} kcal</small></div>
+          <input class="qty" type="number" min="1" value="${m.qty}" data-idx="${idx}"> 
+          <button data-idx="${idx}" class="ghost">삭제</button>`;
+        mealList.appendChild(div);
+      });
+      // attach handlers
+      document.querySelectorAll('.qty').forEach(inp=>inp.addEventListener('change', e=>{
+        const i = e.target.dataset.idx; MEALS[i].qty = Number(e.target.value) || 0; updateSummary();
+      }));
+      document.querySelectorAll('.food-item button').forEach(b=>b.addEventListener('click', e=>{
+        const i = e.target.dataset.idx; MEALS.splice(i,1); renderMeals(); updateSummary();
+      }));
+    }
+
+    function updateSummary(){
+      const totals = MEALS.reduce((acc,m)=>{
+        acc.kcal += m.kcal*m.qty/100;
+        acc.carb += m.carb*m.qty/100;
+        acc.protein += m.protein*m.qty/100;
+        acc.fat += m.fat*m.qty/100; return acc;
+      },{kcal:0,carb:0,protein:0,fat:0});
+      totalCalEl.textContent = `${Math.round(totals.kcal)} kcal`;
+      drawMacroChart(totals);
+    }
+
+    // add custom / search
+    const search = document.getElementById('search');
+    search.addEventListener('keydown', e=>{
+      if(e.key==='Enter') addFromSearch();
+    });
+    document.getElementById('addCustom').addEventListener('click', addFromSearch);
+
+    function addFromSearch(){
+      const q = search.value.trim(); if(!q) return;
+      // try find exact in DB
+      const found = FOOD_DB.find(f=>f.name===q);
+      if(found){
+        MEALS.push({id:Date.now(),name:found.name,kcal:found.kcal,carb:found.carb,protein:found.protein,fat:found.fat,qty:100});
+      }else{
+        // open prompt to add custom values
+        const kcal = Number(prompt(`'${q}'의 100g 당 kcal를 입력해주세요 (숫자만)`,'100')) || 100;
+        const carb = Number(prompt('탄수화물(g) (100g 기준)','0')) || 0;
+        const protein = Number(prompt('단백질(g) (100g 기준)','0')) || 0;
+        const fat = Number(prompt('지방(g) (100g 기준)','0')) || 0;
+        FOOD_DB.push({name:q,kcal,carb,protein,fat});
+        MEALS.push({id:Date.now(),name:q,kcal,carb,protein,fat,qty:100});
+        dbSample.innerHTML = FOOD_DB.map(f => `<div style="padding:6px 0;border-bottom:1px dashed #e6f6ef"><b>${f.name}</b> — ${f.kcal} kcal (100g)</div>`).join('');
+      }
+      search.value=''; renderMeals(); updateSummary();
+    }
+
+    // macro chart
+    const macroCanvas = document.getElementById('macroChart'); const mctx = macroCanvas.getContext('2d');
+    function drawMacroChart(totals){
+      const carbs = totals.carb||0, prot = totals.protein||0, fat = totals.fat||0;
+      const cals = carbs*4 + prot*4 + fat*9; // kcal from macros
+      const cw = macroCanvas.width, ch = macroCanvas.height; mctx.clearRect(0,0,cw,ch);
+      const centerX = cw/2, centerY = ch/2, radius = Math.min(cw,ch)/3;
+      const data = [carbs*4, prot*4, fat*9];
+      const colors = ['#7fdac1','#55c9a9','#2f9a81'];
+      let start = -Math.PI/2;
+      const total = data.reduce((a,b)=>a+b,0) || 1;
+      data.forEach((d,i)=>{
+        const slice = (d/total)*Math.PI*2;
+        mctx.beginPath(); mctx.moveTo(centerX,centerY); mctx.arc(centerX,centerY,radius,start,start+slice); mctx.closePath(); mctx.fillStyle = colors[i]; mctx.fill(); start += slice;
+      });
+      // center text
+      mctx.fillStyle = '#064e47'; mctx.font = '14px Jua'; mctx.textAlign='center'; mctx.fillText(`${Math.round(totals.kcal||0)} kcal`, centerX, centerY+6);
+    }
+
+    // recommendation (Mifflin St-Jeor BMR)
+    document.getElementById('calcReq').addEventListener('click', ()=>{
+      const sex = document.getElementById('sex').value;
+      const age = Number(document.getElementById('age').value)||18;
+      const height = Number(document.getElementById('height').value)||165;
+      const weight = Number(document.getElementById('weight').value)||60;
+      const activity = Number(document.getElementById('activity').value)||1.2;
+      let bmr;
+      if(sex==='male') bmr = 10*weight + 6.25*height - 5*age + 5;
+      else bmr = 10*weight + 6.25*height - 5*age - 161;
+      const req = Math.round(bmr * activity);
+      document.getElementById('recommend').innerHTML = `<b>${req} kcal</b><div style="color:var(--muted);margin-top:6px">(BMR ${Math.round(bmr)} × 활동 지수 ${activity})</div>`;
+    });
+
+    // suggest simple meal (based on kcal target)
+    document.getElementById('suggestFood').addEventListener('click', ()=>{
+      const recText = document.getElementById('recommend').innerText;
+      if(!recText || recText==='-'){ alert('먼저 권장 칼로리를 계산해 주세요.'); return; }
+      const rec = Number(recText.split(' ')[0]);
+      // simple suggestion: 밥(200g) + 닭가슴살(150g) + 사과(100g)
+      alert(`추천 식사 예시 (약 ${rec} kcal 목표 대비):\n- 밥 200g (${Math.round(130*2)} kcal)\n- 닭가슴살 150g (${Math.round(165*1.5)} kcal)\n- 사과 100g (52 kcal)`);
+    });
+
+    // save meal
+    document.getElementById('saveMeal').addEventListener('click', ()=>{
+      if(MEALS.length===0){alert('먼저 식단을 추가하세요.');return}
+      const name = prompt('식단 이름을 입력하세요','점심 식단');
+      if(!name) return;
+      const totals = MEALS.reduce((acc,m)=>{acc.kcal+=m.kcal*m.qty/100;acc.items.push(`${m.name}(${m.qty}g)`);return acc},{kcal:0,items:[]});
+      SAVED.push({name,cal:Math.round(totals.kcal),items:totals.items});
+      updateSavedUI();
+      alert('저장되었습니다!');
+    });
+
+    function updateSavedUI(){
+      const el = document.getElementById('savedMeals');
+      if(SAVED.length===0) el.textContent='없음'; else el.innerHTML = SAVED.map(s=>`<div style="padding:6px 0;border-bottom:1px dashed #e6f6ef"><b>${s.name}</b> — ${s.cal} kcal<br><small style='color:var(--muted)'>${s.items.join(', ')}</small></div>`).join('');
+    }
+
+    // export CSV
+    document.getElementById('exportCSV').addEventListener('click', ()=>{
+      if(MEALS.length===0){alert('내보낼 식단이 없습니다.'); return}
+      let csv = '이름,qty(g),kcal_per_100g,calories\n';
+      MEALS.forEach(m=>{
+        csv += `${m.name},${m.qty},${m.kcal},${(m.kcal*m.qty/100).toFixed(0)}\n`;
+      });
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='meal.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('clear').addEventListener('click', ()=>{ if(confirm('식단을 초기화할까요?')){ MEALS=[]; renderMeals(); updateSummary(); } });
+
+    // quick autocomplete suggestions
+    search.addEventListener('input', ()=>{
+      const q = search.value.trim(); if(!q) return;
+      const suggestions = FOOD_DB.filter(f=>f.name.includes(q)).slice(0,5);
+      // simple popup as console log: show first suggestion as placeholder
+      if(suggestions.length>0) search.placeholder = suggestions.map(s=>s.name).join(' • ');
+      else search.placeholder = '직접 값을 입력하려면 Enter';
+    });
+
+    // initial
+    renderMeals(); updateSummary(); updateSavedUI();
+  </script>
+</body>
+</html>
